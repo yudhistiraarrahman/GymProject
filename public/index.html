@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RayyFitness — Sistem Membership Digital &amp; Check-In QR</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="login-screen hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-badge">MG</div>
+        <div>
+          <h1>ManGYM</h1>
+          <p>Sistem Membership Digital &amp; Absensi QR</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="form-stack">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input id="login-username" type="text" placeholder="admin atau kasir" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="Masukkan password" required autocomplete="current-password" />
+        </div>
+        <div id="login-error" class="alert alert-danger hidden"></div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Masuk ke Dashboard</button>
+      </form>
+
+      <div class="login-hint">
+        <div class="hint-title">Akun Bawaan (bisa diubah di Pengaturan):</div>
+        <div class="hint-row"><span>Admin:</span> <code>admin</code> / <code>admin123</code></div>
+        <div class="hint-row"><span>Resepsionis:</span> <code>kasir</code> / <code>kasir123</code></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-badge">MG</div>
+        <div>
+          <div class="brand-title" id="sidebar-gym-name">RayyFitness</div>
+          <div class="brand-sub">Digital Membership</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-page="dashboard">
+          <span class="nav-icon">📊</span>
+          <span>Beranda</span>
+        </button>
+        <button class="nav-item" data-page="scanner">
+          <span class="nav-icon">📷</span>
+          <span>Scan Check-In / Out</span>
+        </button>
+        <button class="nav-item" data-page="members">
+          <span class="nav-icon">🪪</span>
+          <span>Data Member &amp; Kartu</span>
+        </button>
+        <button class="nav-item" data-page="attendance">
+          <span class="nav-icon">🕒</span>
+          <span>Riwayat Absensi</span>
+        </button>
+        <button class="nav-item" data-page="payments">
+          <span class="nav-icon">💳</span>
+          <span>Pembayaran &amp; Perpanjangan</span>
+        </button>
+        <button class="nav-item" data-page="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Paket &amp; Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="user-avatar-initial">A</div>
+          <div class="user-meta">
+            <div class="user-name" id="current-user-name">Admin</div>
+            <div class="user-role" id="current-user-role">admin</div>
+          </div>
+        </div>
+        <button id="btn-logout" class="btn btn-ghost btn-sm btn-block">Keluar</button>
+      </div>
+    </aside>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-mobile-menu" class="btn btn-ghost btn-icon" aria-label="Menu">☰</button>
+          <div>
+            <h2 id="page-title">Beranda</h2>
+            <div id="page-subtitle" class="topbar-sub">Ringkasan operasional RayyFitness hari ini</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary btn-sm" id="btn-quick-scan">📷 Buka Scanner</button>
+          <button class="btn btn-primary btn-sm" id="btn-quick-add-member">+ Daftar Member</button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- PAGE: DASHBOARD -->
+        <section id="page-dashboard" class="page active">
+          <div class="stats-grid" id="dashboard-stats"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>🏋️ Sedang Latihan Saat Ini</h3>
+                  <p class="card-sub">Member yang sudah Check-in dan belum Check-out</p>
+                </div>
+                <span class="pill pill-lime" id="badge-checked-in-count">0 orang</span>
+              </div>
+              <div id="dash-checked-in-list" class="list-stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>⚠️ Hampir Habis &amp; Perlu Pengingat WA</h3>
+                  <p class="card-sub">Klik tombol WA untuk kirim pengingat perpanjangan</p>
+                </div>
+                <button class="btn btn-ghost btn-xs" id="btn-view-expiring">Lihat Semua</button>
+              </div>
+              <div id="dash-expiring-list" class="list-stack"></div>
+            </div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-header">
+              <div>
+                <h3>🕒 Aktivitas Check-In / Check-Out Terbaru</h3>
+                <p class="card-sub">10 catatan keluar-masuk terakhir</p>
+              </div>
+              <button class="btn btn-ghost btn-xs" id="btn-view-all-logs">Semua Log</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Paket</th>
+                    <th>Masuk</th>
+                    <th>Keluar</th>
+                    <th>Durasi</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-recent-logs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE: SCANNER -->
+        <section id="page-scanner" class="page">
+          <div class="scanner-layout">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>📷 Scan QR Kartu Membership</h3>
+                  <p class="card-sub">Arahkan QR Code kartu member di HP ke kamera, atau scan dengan USB Barcode Scanner</p>
+                </div>
+                <div class="mode-switch" id="scan-mode-group">
+                  <button class="mode-btn active" data-mode="auto">Otomatis</button>
+                  <button class="mode-btn" data-mode="checkin">Masuk Saja</button>
+                  <button class="mode-btn" data-mode="checkout">Keluar Saja</button>
+                </div>
+              </div>
+
+              <div class="scanner-input-box">
+                <label for="manual-scan-input">Scan USB Scanner / Ketik ID Member (Contoh: RF-0001)</label>
+                <form id="manual-scan-form" class="inline-form">
+                  <input id="manual-scan-input" type="text" placeholder="Tempel fokus di sini untuk USB Scanner atau ketik RF-0001..." autocomplete="off" />
+                  <button type="submit" class="btn btn-primary">Proses</button>
+                </form>
+              </div>
+
+              <div class="camera-box">
+                <div class="camera-controls">
+                  <button id="btn-start-camera" class="btn btn-secondary btn-sm">▶ Aktifkan Kamera</button>
+                  <button id="btn-stop-camera" class="btn btn-ghost btn-sm hidden">⏹ Matikan Kamera</button>
+                  <select id="camera-select" class="select-compact hidden"></select>
+                  <span id="camera-status" class="muted-text">Kamera belum aktif</span>
+                </div>
+                <div class="video-stage">
+                  <video id="scanner-video" playsinline muted class="hidden"></video>
+                  <canvas id="scanner-overlay" class="hidden"></canvas>
+                  <div id="camera-placeholder" class="camera-placeholder">
+                    <div class="placeholder-icon">📱</div>
+                    <div>Klik <strong>Aktifkan Kamera</strong> untuk memindai QR Code dari HP member</div>
+                    <div class="muted-text">Atau langsung gunakan USB Barcode Scanner / ketik ID Member di atas</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Hasil Scan Terakhir</h3>
+                  <p class="card-sub">Status validasi membership &amp; riwayat sesi</p>
+                </div>
+              </div>
+              <div id="scan-result-panel" class="scan-result-empty">
+                <div class="placeholder-icon">🪪</div>
+                <p>Menunggu scan kartu membership...</p>
+              </div>
+
+              <div class="divider"></div>
+              <h4 class="section-mini-title">Scan Sesi Ini</h4>
+              <div id="session-scan-feed" class="list-stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE: MEMBERS -->
+        <section id="page-members" class="page">
+          <div class="card">
+            <div class="toolbar">
+              <div class="filter-pills" id="member-filter-pills">
+                <button class="filter-pill active" data-filter="all">Semua</button>
+                <button class="filter-pill" data-filter="active">Aktif</button>
+                <button class="filter-pill" data-filter="expiring">Hampir Habis</button>
+                <button class="filter-pill" data-filter="expired">Expired</button>
+                <button class="filter-pill" data-filter="checked_in">Sedang Latihan</button>
+                <button class="filter-pill" data-filter="inactive">Nonaktif</button>
+              </div>
+              <div class="toolbar-right">
+                <input id="member-search-input" type="search" class="search-input" placeholder="Cari nama, ID (RF-0001), atau WA..." />
+                <button id="btn-add-member" class="btn btn-primary">+ Tambah Member</button>
+              </div>
+            </div>
+
+            <div class="table-wrap mt-12">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>WhatsApp</th>
+                    <th>Paket</th>
+                    <th>Masa Berlaku</th>
+                    <th>Status</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="members-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE: ATTENDANCE -->
+        <section id="page-attendance" class="page">
+          <div class="card">
+            <div class="toolbar">
+              <div class="inline-filters">
+                <input id="att-date-from" type="date" />
+                <span>s/d</span>
+                <input id="att-date-to" type="date" />
+                <select id="att-status-filter">
+                  <option value="all">Semua Sesi</option>
+                  <option value="open">Belum Check-out</option>
+                  <option value="closed">Sudah Check-out</option>
+                </select>
+                <input id="att-search" type="search" class="search-input" placeholder="Cari nama / ID member..." />
+              </div>
+              <div class="toolbar-right">
+                <button id="btn-att-filter" class="btn btn-secondary btn-sm">Terapkan</button>
+                <button id="btn-att-export" class="btn btn-ghost btn-sm">⬇ Export CSV</button>
+              </div>
+            </div>
+
+            <div class="table-wrap mt-12">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID &amp; Nama</th>
+                    <th>Paket</th>
+                    <th>Jam Masuk</th>
+                    <th>Jam Keluar</th>
+                    <th>Durasi</th>
+                    <th>Metode / Petugas</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE: PAYMENTS -->
+        <section id="page-payments" class="page">
+          <div class="stats-grid stats-grid-3 mb-16" id="payments-summary-cards"></div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="inline-filters">
+                <input id="pay-date-from" type="date" />
+                <span>s/d</span>
+                <input id="pay-date-to" type="date" />
+                <input id="pay-search" type="search" class="search-input" placeholder="Cari member atau paket..." />
+              </div>
+              <div class="toolbar-right">
+                <button id="btn-pay-filter" class="btn btn-secondary btn-sm">Terapkan</button>
+                <button id="btn-pay-export" class="btn btn-ghost btn-sm">⬇ Export CSV</button>
+              </div>
+            </div>
+
+            <div class="table-wrap mt-12">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tanggal Bayar</th>
+                    <th>Member</th>
+                    <th>Paket</th>
+                    <th>Periode Aktif</th>
+                    <th>Metode</th>
+                    <th>Nominal</th>
+                    <th>Petugas</th>
+                  </tr>
+                </thead>
+                <tbody id="payments-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE: SETTINGS -->
+        <section id="page-settings" class="page">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>🏷️ Daftar Paket Membership</h3>
+                  <p class="card-sub">Kelola jenis paket bulanan, pelajar, tahunan, maupun visit harian</p>
+                </div>
+                <button id="btn-add-package" class="btn btn-primary btn-sm">+ Paket Baru</button>
+              </div>
+              <div id="packages-list" class="list-stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>🔐 Ganti Password Akun Saya</h3>
+                  <p class="card-sub">Perbarui password login Anda saat ini</p>
+                </div>
+              </div>
+              <form id="change-password-form" class="form-stack">
+                <div class="form-group">
+                  <label>Password Saat Ini</label>
+                  <input id="cp-current" type="password" required />
+                </div>
+                <div class="form-group">
+                  <label>Password Baru</label>
+                  <input id="cp-new" type="password" minlength="4" required />
+                </div>
+                <button type="submit" class="btn btn-secondary">Simpan Password Baru</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="grid-2 mt-16" id="admin-only-settings">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>💬 Pengaturan Gym &amp; Template WhatsApp</h3>
+                  <p class="card-sub">Variabel tersedia: <code>{name}</code>, <code>{member_code}</code>, <code>{package_name}</code>, <code>{end_date}</code>, <code>{expiry_status}</code></p>
+                </div>
+              </div>
+              <form id="settings-form" class="form-stack">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label>Nama Gym</label>
+                    <input id="set-gym-name" type="text" required disabled />
+                  </div>
+                  <div class="form-group">
+                    <label>Batas Hampir Habis (Hari)</label>
+                    <input id="set-threshold" type="number" min="1" max="60" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Tagline di Kartu Membership</label>
+                  <input id="set-gym-tagline" type="text" />
+                </div>
+                <div class="form-group">
+                  <label>Template Pesan WA — Kirim Kartu Digital</label>
+                  <textarea id="set-wa-card" rows="4"></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Template Pesan WA — Pengingat Masa Aktif</label>
+                  <textarea id="set-wa-reminder" rows="4"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>👥 Akun Admin &amp; Resepsionis</h3>
+                  <p class="card-sub">Kelola petugas yang dapat login ke sistem</p>
+                </div>
+                <button id="btn-add-user" class="btn btn-secondary btn-sm">+ Tambah Petugas</button>
+              </div>
+              <div id="users-list" class="list-stack"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: MEMBER FORM -->
+  <div id="modal-member" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="modal-member-title">Daftar Member Baru</h3>
+        <button class="btn btn-ghost btn-icon" data-close-modal="modal-member">✕</button>
+      </div>
+      <form id="member-form" class="modal-body form-stack">
+        <input type="hidden" id="mf-id" />
+        <div class="member-form-grid">
+          <div class="photo-capture-col">
+            <div class="photo-preview-box">
+              <img id="mf-photo-preview" alt="Foto Member" class="hidden" />
+              <div id="mf-photo-placeholder" class="photo-placeholder">👤<br /><span>Belum ada foto</span></div>
+            </div>
+            <video id="mf-webcam-video" playsinline muted class="webcam-mini hidden"></video>
+            <div class="photo-actions">
+              <label class="btn btn-secondary btn-xs">
+                📁 Upload Foto
+                <input id="mf-photo-file" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button type="button" id="mf-btn-webcam" class="btn btn-ghost btn-xs">📸 Kamera</button>
+              <button type="button" id="mf-btn-snap" class="btn btn-primary btn-xs hidden">Ambil Foto</button>
+              <button type="button" id="mf-btn-remove-photo" class="btn btn-ghost btn-xs hidden">Hapus</button>
+            </div>
+          </div>
+
+          <div class="form-stack">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Nama Lengkap *</label>
+                <input id="mf-name" type="text" required placeholder="Contoh: Budi Santoso" />
+              </div>
+              <div class="form-group">
+                <label>No. WhatsApp *</label>
+                <input id="mf-phone" type="tel" required placeholder="081234567890" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Jenis Kelamin</label>
+                <select id="mf-gender">
+                  <option value="L">Laki-laki</option>
+                  <option value="P">Perempuan</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Paket Membership *</label>
+                <select id="mf-package" required></select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Tanggal Mulai *</label>
+                <input id="mf-start-date" type="date" required />
+              </div>
+              <div class="form-group">
+                <label>Berlaku Sampai *</label>
+                <input id="mf-end-date" type="date" required />
+              </div>
+            </div>
+
+            <div id="mf-payment-section" class="form-row-2">
+              <div class="form-group">
+                <label>Nominal Pembayaran (Rp)</label>
+                <input id="mf-amount" type="number" min="0" />
+              </div>
+              <div class="form-group">
+                <label>Metode Pembayaran</label>
+                <select id="mf-payment-method">
+                  <option value="Cash">Cash / Tunai</option>
+                  <option value="QRIS">QRIS</option>
+                  <option value="Transfer">Transfer Bank</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="mf-status-section" class="form-group hidden">
+              <label>Status Akun Member</label>
+              <select id="mf-status">
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif (Dibekukan)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Catatan (Opsional)</label>
+              <input id="mf-notes" type="text" placeholder="Contoh: Member pagi / kontak darurat" />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-member">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Buat Kartu Digital</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DIGITAL CARD & WHATSAPP -->
+  <div id="modal-card" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>🪪 Kartu Membership Digital — <span id="card-modal-member-name"></span></h3>
+        <button class="btn btn-ghost btn-icon" data-close-modal="modal-card">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="card-preview-layout">
+          <div class="card-canvas-wrap">
+            <canvas id="membership-card-canvas" width="1050" height="650"></canvas>
+            <div class="card-action-row">
+              <button id="btn-download-card" class="btn btn-secondary">⬇ Download PNG</button>
+              <button id="btn-copy-card" class="btn btn-ghost">📋 Salin Gambar Kartu</button>
+            </div>
+          </div>
+
+          <div class="wa-send-panel">
+            <h4>💬 Kirim ke WhatsApp Member</h4>
+            <p class="muted-text">
+              Klik tombol di bawah untuk otomatis menyalin gambar kartu ke clipboard, lalu membuka WhatsApp Web/App ke nomor member. Anda tinggal tekan <strong>Ctrl+V (Tempel)</strong> di chat WhatsApp!
+            </p>
+            <div class="form-group mt-12">
+              <label>Nomor WhatsApp Tujuan</label>
+              <input id="wa-target-phone" type="text" readonly />
+            </div>
+            <div class="form-group mt-12">
+              <label>Pesan WhatsApp (Bisa Diedit)</label>
+              <textarea id="wa-message-preview" rows="7"></textarea>
+            </div>
+            <button id="btn-send-wa-card" class="btn btn-whatsapp btn-lg btn-block mt-12">
+              📲 Salin Kartu &amp; Buka WhatsApp
+            </button>
+            <div id="wa-copy-hint" class="muted-text mt-8"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RENEWAL -->
+  <div id="modal-renew" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🔄 Perpanjang Membership</h3>
+        <button class="btn btn-ghost btn-icon" data-close-modal="modal-renew">✕</button>
+      </div>
+      <form id="renew-form" class="modal-body form-stack">
+        <input type="hidden" id="rf-member-id" />
+        <div class="renew-member-banner" id="rf-member-banner"></div>
+        <div class="form-group">
+          <label>Pilih Paket Perpanjangan</label>
+          <select id="rf-package" required></select>
+        </div>
+        <div class="form-group">
+          <label>Hitung Masa Aktif Dari</label>
+          <select id="rf-extend-from">
+            <option value="auto">Otomatis (sambung dari tgl habis jika masih aktif, atau hari ini jika expired)</option>
+            <option value="today">Mulai dari Hari Ini</option>
+            <option value="end_date">Sambung dari Tanggal Berakhir Sebelumnya</option>
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Nominal Bayar (Rp)</label>
+            <input id="rf-amount" type="number" min="0" required />
+          </div>
+          <div class="form-group">
+            <label>Metode Pembayaran</label>
+            <select id="rf-method">
+              <option value="Cash">Cash / Tunai</option>
+              <option value="QRIS">QRIS</option>
+              <option value="Transfer">Transfer Bank</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Catatan</label>
+          <input id="rf-notes" type="text" placeholder="Contoh: Perpanjangan bulanan" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-renew">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Perpanjangan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MEMBER DETAIL -->
+  <div id="modal-detail" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>👤 Detail Member</h3>
+        <button class="btn btn-ghost btn-icon" data-close-modal="modal-detail">✕</button>
+      </div>
+      <div class="modal-body" id="member-detail-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PACKAGE FORM -->
+  <div id="modal-package" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-pkg-title">Tambah Paket Membership</h3>
+        <button class="btn btn-ghost btn-icon" data-close-modal="modal-package">✕</button>
+      </div>
+      <form id="package-form" class="modal-body form-stack">
+        <input type="hidden" id="pf-id" />
+        <div class="form-group">
+          <label>Nama Paket *</label>
+          <input id="pf-name" type="text" required placeholder="Contoh: Bulanan Reguler" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Durasi (Hari) *</label>
+            <input id="pf-days" type="number" min="1" required value="30" />
+          </div>
+          <div class="form-group">
+            <label>Harga (Rp) *</label>
+            <input id="pf-price" type="number" min="0" required value="175000" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Keterangan</label>
+          <input id="pf-desc" type="text" placeholder="Deskripsi singkat paket" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-package">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Paket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: USER FORM -->
+  <div id="modal-user" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>➕ Tambah Akun Petugas</h3>
+        <button class="btn btn-ghost btn-icon" data-close-modal="modal-user">✕</button>
+      </div>
+      <form id="user-form" class="modal-body form-stack">
+        <div class="form-group">
+          <label>Username *</label>
+          <input id="uf-username" type="text" required placeholder="Contoh: resepsionis1" />
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap *</label>
+          <input id="uf-name" type="text" required placeholder="Contoh: Rina Putri" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Peran</label>
+            <select id="uf-role">
+              <option value="resepsionis">Resepsionis</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Password *</label>
+            <input id="uf-password" type="password" minlength="4" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-user">Batal</button>
+          <button type="submit" class="btn btn-primary">Buat Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/vendor/jsQR.js"></script>
+  <script src="/js/card-generator.js"></script>
+  <script src="/js/scanner.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
